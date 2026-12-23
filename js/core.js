@@ -17,8 +17,10 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HOSTED = window.top !== window || /claude/.test(location.hostname);
 
 /* sauvegarde sur l'appareil */
-let S = { done: {}, tl: 'ar', mute: false };
+let S = { done: {}, ui: 'ar', mute: false, last: {} };
 try { S = Object.assign(S, JSON.parse(localStorage.getItem('arij') || '{}')); } catch (e) {}
+/* une seule langue à la fois : tr(français, arabe) */
+const tr = (fr, ar) => S.ui === 'ar' ? ar : fr;
 const save = () => { try { localStorage.setItem('arij', JSON.stringify(S)); } catch (e) {} };
 const countDone = pre => Object.keys(S.done).filter(k => k.startsWith(pre)).length;
 
@@ -29,6 +31,7 @@ const loop = f => { let id, last = performance.now(), on = true; const t = n => 
 
 /* icônes */
 const I = { home: '<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>', left: '<path d="M15 5 8 12l7 7"/>', right: '<path d="m9 5 7 7-7 7"/>', sound: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12"/>', mute: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="m17 9 5 6m0-6-5 6"/>', pen: '<path d="m4 20 1-5L16 4l4 4L9 19z"/>', eraser: '<path d="m8 20-5-5L14 4l7 7-9 9zM9 9l7 7M8 20h13"/>', undo: '<path d="M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3"/>', trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', save: '<path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/>', print: '<path d="M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z"/>', check: '<path d="m5 13 4.500 4.500L19 7"/>', cross: '<path d="M6 6l12 12M18 6 6 18"/>', star: '<path fill="currentColor" d="m12 3 2.700 5.800 6.300.7-4.700 4.300 1.300 6.200L12 16.900 6.400 20l1.300-6.200L3 9.500l6.300-.7z"/>', play: '<path fill="currentColor" d="M7 4v16l13-8z"/>', again: '<path d="M19 12a7 7 0 1 1-2-5l2 2M19 4v5h-5"/>', big: '<path d="M12 5v14M5 12h14"/>', small: '<path d="M5 12h14"/>' };
+I.menu = '<path d="M4 7h16M4 12h16M4 17h16"/>';
 const icon = n => h('span.i', { html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>` });
 
 /* images */
@@ -40,6 +43,7 @@ function im(c, cls = '') {
   if (c.startsWith('s:')) { const n = c.slice(2); return h('span.pic' + cls, { html: `<svg viewBox="0 0 100 100"><g fill="${SHC[n]}" stroke="#fff" stroke-width="5" stroke-linejoin="round">${SHAPES[n]}</g></svg>` }); }
   if (c.startsWith('d:')) { const n = +c.slice(2), col = ['#e8317f', '#1768d1', '#1f9a58', '#f07a1a', '#8b46d6', '#12a5b5', '#e23a3a'][n - 1];
     return h('span.pic' + cls, { html: `<svg viewBox="0 0 100 100"><rect x="10" y="16" width="80" height="76" rx="12" fill="#fff" stroke="#c9d8ee" stroke-width="2"/><path d="M10 40V28a12 12 0 0 1 12-12h56a12 12 0 0 1 12 12v12z" fill="${col}"/><path d="M30 8v16M70 8v16" stroke="#0b2f6b" stroke-width="6" stroke-linecap="round"/><g fill="${col}">${range(7).map(i => `<circle cx="${20 + i * 10}" cy="81" r="${i < n ? 4 : 2}" opacity="${i < n ? 1 : .35}"/>`).join('')}</g><text x="50" y="71" font-size="32" font-weight="700" text-anchor="middle" fill="${col}" font-family="Baloo">${n}</text></svg>` }); }
+  if (c.startsWith('m:')) { const n = +c.slice(2), col = `hsl(${n * 30 + 200} 70% 42%)`; return h('span.pic' + cls, { html: `<svg viewBox="0 0 100 100"><rect x="10" y="16" width="80" height="76" rx="12" fill="#fff" stroke="#c9d8ee" stroke-width="2"/><path d="M10 42V28a12 12 0 0 1 12-12h56a12 12 0 0 1 12 12v14z" fill="${col}"/><path d="M30 8v16M70 8v16" stroke="#0b2f6b" stroke-width="6" stroke-linecap="round"/><text x="50" y="82" font-size="42" font-weight="700" text-anchor="middle" fill="${col}" font-family="Baloo">${n}</text></svg>` }); }
   return h('img.pic' + cls, { src: `img/${keyOf(c)}.webp`, alt: '', draggable: 'false', decoding: 'async' });
 }
 
@@ -50,7 +54,7 @@ let warned = {};
 function say(text, lang, quiet) {
   if (S.mute || !text) return; try {
     const v = voices.filter(v => v.lang.toLowerCase().startsWith(lang));
-    if (voices.length && !v.length) { if (!quiet && !warned[lang]) { warned[lang] = 1; toast(lang === 'ar' ? "Cet appareil n'a pas de voix arabe. Ajoute-la dans ses réglages de synthèse vocale." : "Cet appareil n'a pas de voix française."); } return; }
+    if (voices.length && !v.length) { if (!quiet && !warned[lang]) { warned[lang] = 1; toast(lang === 'ar' ? 'لَا يُوجَدُ صَوْتٌ عَرَبِيٌّ فِي هَذَا الجِهَازِ. أَضِفْهُ مِنَ الإِعْدَادَاتِ.' : "Cet appareil n'a pas de voix française. Ajoute-la dans ses réglages."); } return; }
     speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(text)); u.lang = lang === 'ar' ? 'ar-SA' : 'fr-FR';
     const best = v.find(x => /google|natural|premium|enhanced|amélie|audrey|majed|maged/i.test(x.name)) || v[0]; if (best) u.voice = best;
     u.rate = .8; u.pitch = 1.1; speechSynthesis.speak(u);
@@ -58,7 +62,7 @@ function say(text, lang, quiet) {
 }
 /* sons */
 let AC; const tone = (f, t = 0, d = .18, type = 'sine', g = .16) => { if (S.mute) return; try { AC = AC || new (window.AudioContext || webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); const o = AC.createOscillator(), v = AC.createGain(), n = AC.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, n); v.gain.setValueAtTime(0, n); v.gain.linearRampToValueAtTime(g, n + .015); v.gain.exponentialRampToValueAtTime(.001, n + d); o.connect(v).connect(AC.destination); o.start(n); o.stop(n + d + .02); } catch (e) {} };
-const snd = { ok() { tone(660, 0); tone(880, .09); tone(1320, .18, .3); }, no() { tone(230, 0, .16, 'triangle'); tone(180, .1, .22, 'triangle'); }, pop() { tone(520, 0, .08, 'triangle'); tone(940, .03, .09); }, win() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .11, .35)); }, tap() { tone(740, 0, .07, 'triangle', .08); }, welcome() { [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, i * .22, .5, 'triangle', .1)); } };
+const snd = { ok() { tone(660, 0); tone(880, .09); tone(1320, .18, .3); }, no() { tone(230, 0, .16, 'triangle'); tone(180, .1, .22, 'triangle'); }, pop() { tone(520, 0, .08, 'triangle'); tone(940, .03, .09); }, win() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .11, .35)); }, tap() { tone(740, 0, .07, 'triangle', .08); }, clap() { if (S.mute) return; try { tone(1, 0, .02, 'sine', .001); const n = AC.sampleRate * 2.6, b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0); for (let k = 0; k < 150; k++) { const s = Math.floor(Math.random() * (n - 2000)), g = .5 * (1 - s / n) + .1; for (let i = 0; i < 900; i++) d[s + i] += (Math.random() * 2 - 1) * g * Math.exp(-i / 130); } const o = AC.createBufferSource(), f = AC.createBiquadFilter(), v = AC.createGain(); f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = .7; v.gain.value = .35; o.buffer = b; o.connect(f).connect(v).connect(AC.destination); o.start(AC.currentTime + .35); } catch (e) {} }, fanfare() { [[523, 0], [523, .14], [523, .28], [784, .42], [659, .7], [784, .84], [1047, 1]].forEach(([f, t]) => { tone(f, t, .34, 'triangle', .16); tone(f / 2, t, .3, 'sine', .1); }); snd.clap(); }, welcome() { [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, i * .22, .5, 'triangle', .1)); } };
 
 function toast(t) { const e = h('div.toast', { role: 'status' }, t); document.body.append(e); setTimeout(() => e.remove(), 4500); }
 /* pétales de jasmin */
@@ -93,6 +97,6 @@ const bare = w => w.replace(/^(une |un |les |le |la |des |l')/i, '');
 const POOL = { ar: [], fr: [] };
 (() => { const add = (lang, i, w) => { const n = norm(lang === 'fr' ? bare(w) : w, lang); if (typeof i === 'string' && !POOL[lang].some(x => x.n === n)) POOL[lang].push({ i, w, n, lang }); };
   AR_LETTERS.forEach(l => l[2].forEach(x => add('ar', x[0], x[1]))); FR_LETTERS.forEach(l => l[2].forEach(x => add('fr', x[0], x[1])));
-  THEMES.filter(t => !t.flat && t.id !== 'nums' && t.id !== 'days').forEach(t => t.items.forEach(x => { add('fr', x[0], x[1]); add('ar', x[0], x[2]); })); })();
+  THEMES.filter(t => !t.flat && t.id !== 'nums').forEach(t => t.items.forEach(x => { add('fr', x[0], x[1]); add('ar', x[0], x[2]); })); })();
 const SIM = { ar: ['بتثني', 'جحخ', 'دذرزو', 'سشصض', 'طظ', 'عغ', 'فق', 'كلأ', 'مهو'], fr: ['bdpq', 'mnuh', 'ijlt', 'ceo', 'aogq', 'vwyx', 'fkt', 'srz'] };
 function others(ch, lang, n) { const all = (lang === 'ar' ? AR_LETTERS : FR_LETTERS).map(l => l[0]).filter(c => c !== ch); const near = shuffle((SIM[lang].filter(g => g.includes(ch)).join('')).split('').filter(c => c !== ch && all.includes(c))); return [...new Set([...near, ...shuffle(all)])].slice(0, n); }

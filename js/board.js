@@ -3,9 +3,9 @@ const FONT = { ar: '"Naskh"', fr: '"Playwrite"' }; const isAr = t => /[\u0600-\u
 const fontsReady = Promise.all([document.fonts.load('40px Playwrite', 'aé'), document.fonts.load('500 40px Naskh', 'بأ'), document.fonts.load('700 20px Baloo', 'aب')]).catch(() => {});
 const INKS = ['#0b2f6b', '#e8317f', '#1f8a4f', '#e2452b', '#8b46d6', '#111111'];
 function Board(o) {
-  const b = Object.assign({ lang: 'fr', mode: 'seyes', dark: false, text: '', u: 20, free: false, onInk() {} }, o);
+  const b = Object.assign({ lang: 'fr', mode: 'seyes', dark: false, text: '', u: 20, free: false, onInk() {}, finish: null }, o);
   let strokes = [], cur = null, W = 0, H = 0, ink = b.dark ? '#ffffff' : INKS[0], size = 5, rub = false, img = null;
-  const bg = h('canvas'), fg = h('canvas', { 'aria-label': 'Zone pour écrire' }), pad = h('div.pad', {}, bg, fg), bc = bg.getContext('2d'), fc = fg.getContext('2d');
+  const bg = h('canvas'), fg = h('canvas', { 'aria-label': tr('Zone pour écrire', 'مِسَاحَةُ الكِتَابَةِ') }), pad = h('div.pad', {}, bg, fg), bc = bg.getContext('2d'), fc = fg.getContext('2d');
   const line = (x1, y1, x2, y2, c, w, dash) => { bc.strokeStyle = c; bc.lineWidth = w; bc.setLineDash(dash || []); bc.beginPath(); bc.moveTo(x1, y1); bc.lineTo(x2, y2); bc.stroke(); bc.setLineDash([]); };
   function paper() {
     const u = b.u, D = b.dark, thin = D ? 'rgba(255,255,255,.2)' : '#a9cdf2', main = D ? 'rgba(255,255,255,.6)' : '#7a78cf', red = D ? '#ff9dc2' : '#f0588f';
@@ -34,21 +34,22 @@ function Board(o) {
   fg.addEventListener('pointermove', e => { if (!cur || e.pointerId !== cur.id) return; const n = cur.p.length; (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e]).forEach(v => cur.p.push(at(v))); drawStroke(cur, n); });
   const end = e => { if (!cur || e.pointerId !== cur.id) return; strokes.push(cur); cur = null; redraw(); b.onInk(strokes.filter(s => !s.rub).length); };
   fg.addEventListener('pointerup', end); fg.addEventListener('pointercancel', end);
-  const bar = h('div.tools', { role: 'toolbar', 'aria-label': 'Outils du tableau' });
+  const bar = h('div.tools', { role: 'toolbar', 'aria-label': tr('Outils du tableau', 'أَدَوَاتُ السَّبُّورَةِ') });
   const tool = (ic, label, f) => h('button.tool', { 'aria-label': label, title: label, tap: f }, icon(ic));
-  const penB = h('div.inks', {}, (b.dark ? ['#ffffff', '#ffd75e', '#ff9dc2', '#9be7ff', '#a8f0b4'] : INKS).map(c => h('button.ink', { 'aria-label': 'Couleur', css: { '--k': c }, tap: e => { ink = c; rub = false; mark(); } })));
-  const sizes = h('div.inks', {}, [3, 5, 9].map(s => h('button.nib', { 'aria-label': 'Épaisseur ' + s, 'data-s': s, css: { '--d': s * 1.7 + 3 + 'px' }, tap: () => { size = s; mark(); } })));
-  const er = tool('eraser', 'Gomme · ممحاة', () => { rub = !rub; mark(); });
+  const penB = h('div.inks', {}, (b.dark ? ['#ffffff', '#ffd75e', '#ff9dc2', '#9be7ff', '#a8f0b4'] : INKS).map(c => h('button.ink', { 'aria-label': tr('Couleur', 'لَوْن'), css: { '--k': c }, tap: e => { ink = c; rub = false; mark(); } })));
+  const sizes = h('div.inks', {}, [3, 5, 9].map(s => h('button.nib', { 'aria-label': tr('Épaisseur ', 'سُمْك ') + s, 'data-s': s, css: { '--d': s * 1.7 + 3 + 'px' }, tap: () => { size = s; mark(); } })));
+  const er = tool('eraser', tr('Gomme', 'مِمْحَاة'), () => { rub = !rub; mark(); });
   function mark() { [...penB.children].forEach(x => x.setAttribute('aria-pressed', !rub && x.style.getPropertyValue('--k') === ink)); [...sizes.children].forEach(x => x.setAttribute('aria-pressed', +x.dataset.s === size)); er.setAttribute('aria-pressed', rub); }
-  bar.append(penB, sizes, h('div.inks', {}, er, tool('undo', 'Annuler · تراجع', () => { strokes.pop(); redraw(); }), tool('trash', 'Tout effacer · مسح', () => { strokes = []; redraw(); }), tool('small', 'Lignes plus petites', () => { b.u = Math.max(10, b.u - 4); fit(); }), tool('big', 'Lignes plus grandes', () => { b.u = Math.min(44, b.u + 4); fit(); })));
+  bar.append(penB, sizes, h('div.inks', {}, er, tool('undo', tr('Annuler', 'تَرَاجُع'), () => { strokes.pop(); redraw(); }), tool('trash', tr('Tout effacer', 'مَسْحُ الكُلِّ'), () => { strokes = []; redraw(); }), tool('small', tr('Lignes plus petites', 'أَسْطُرٌ أَصْغَرُ'), () => { b.u = Math.max(10, b.u - 4); fit(); }), tool('big', tr('Lignes plus grandes', 'أَسْطُرٌ أَكْبَرُ'), () => { b.u = Math.min(44, b.u + 4); fit(); })));
   mark();
+  if (b.finish) bar.append(h('button.fin', { tap: b.finish }, icon('check'), tr("J'ai fini !", 'اِنْتَهَيْتُ!')));
   const shot = () => { const c = h('canvas'); c.width = bg.width; c.height = bg.height; const x = c.getContext('2d'); x.drawImage(bg, 0, 0); x.drawImage(fg, 0, 0); return c.toDataURL('image/png'); };
-  if (!HOSTED) bar.lastChild.append(tool('save', "Enregistrer l'image · حفظ", () => { const a = h('a', { href: shot(), download: 'tableau-arij.png' }); a.click(); }), tool('print', 'Imprimer · طباعة', () => { $('#printimg')?.remove(); const i = h('img', { id: 'printimg', src: shot(), alt: '' }); i.onload = () => window.print(); document.body.append(i); }));
+  if (!HOSTED) bar.children[2].append(tool('save', tr("Enregistrer l'image", 'حِفْظُ الصُّورَةِ'), () => { const a = h('a', { href: shot(), download: 'tableau-arij.png' }); a.click(); }), tool('print', tr('Imprimer', 'طِبَاعَة'), () => { $('#printimg')?.remove(); const i = h('img', { id: 'printimg', src: shot(), alt: '' }); i.onload = () => window.print(); document.body.append(i); }));
   return { el: h('div.board' + (b.dark ? '.slate' : ''), {}, pad, bar), set(p) { Object.assign(b, p); fit(); }, b };
 }
 /* Tracé guidé d'une grande lettre : chaque morceau (point compris) doit être couvert */
 function Trace(ch, lang, done) {
-  const cv = h('canvas', { 'aria-label': 'Trace la lettre' }), pc = h('div.meter', {}, h('i')), box = h('div.trace', {}, cv), g = cv.getContext('2d'); let W = 0, cells = [], pts = [], cur = null, fin = false, pen = 24, strokes = [], glyph;
+  const cv = h('canvas', { 'aria-label': tr('Trace la lettre', 'تَتَبَّعِ الحَرْفَ') }), pc = h('div.meter', {}, h('i')), box = h('div.trace', {}, cv), g = cv.getContext('2d'); let W = 0, cells = [], pts = [], cur = null, fin = false, pen = 24, strokes = [], glyph;
   function fit() { const r = box.getBoundingClientRect(); if (r.width < 40) return; const d = Math.min(2, devicePixelRatio || 1); W = Math.min(r.width, r.height); cv.width = cv.height = W * d; cv.style.width = cv.style.height = W + 'px'; g.setTransform(d, 0, 0, d, 0, 0); strokes = [];
     const f = s => `${lang === 'ar' ? 500 : 400} ${s}px ${FONT[lang]}`; g.font = f(200); g.direction = lang === 'ar' ? 'rtl' : 'ltr'; g.textAlign = 'left'; let m = g.measureText(ch); const bw = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, bh = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, s = 200 * W * .68 / Math.max(bw, bh); g.font = f(s); m = g.measureText(ch);
     const x = W / 2 - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2, y = W / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2, fat = W * (lang === 'ar' ? .018 : .05); pen = W * (lang === 'ar' ? .085 : .08);
@@ -65,5 +66,5 @@ function Trace(ch, lang, done) {
   cv.addEventListener('pointermove', e => { if (!cur) return; const p = at(e), q = cur[cur.length - 1], n = Math.ceil(Math.hypot(p[0] - q[0], p[1] - q[1]) / 6); for (let i = 1; i <= n; i++) cover([q[0] + (p[0] - q[0]) * i / n, q[1] + (p[1] - q[1]) * i / n]); cur.push(p); draw(); });
   const up = () => { if (cur) { cur = null; score(); } }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   const ro = new ResizeObserver(fit); ro.observe(box); onLeave(() => ro.disconnect()); fontsReady.then(fit);
-  return h('div.col.grow', {}, box, h('div.row', {}, pc, h('button.tool', { 'aria-label': 'Recommencer', tap: () => { fin = false; pc.firstChild.style.width = 0; fit(); } }, icon('again'))));
+  return h('div.col.grow', {}, box, h('div.row', {}, pc, h('button.tool', { 'aria-label': tr('Recommencer', 'مِنْ جَدِيدٍ'), tap: () => { fin = false; pc.firstChild.style.width = 0; fit(); } }, icon('again'))));
 }
