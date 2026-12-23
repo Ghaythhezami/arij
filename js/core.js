@@ -38,14 +38,17 @@ const icon = n => h('span.i', { html: `<svg viewBox="0 0 24 24" fill="none" stro
 const keyOf = e => [...e].map(c => c.codePointAt(0).toString(16).padStart(4, '0')).filter(x => x !== 'fe0f').join('-');
 const SHAPES = { circle: '<circle cx="50" cy="50" r="40"/>', square: '<rect x="13" y="13" width="74" height="74" rx="5"/>', triangle: '<path d="M50 11 91 84H9z"/>', rect: '<rect x="6" y="25" width="88" height="50" rx="5"/>', star: '<path d="m50 7 13 28 31 4-23 21 6 31-27-15-27 15 6-31L6 39l31-4z"/>', heart: '<path d="M50 88C12 62 6 42 12 28c8-18 30-16 38 2 8-18 30-20 38-2 6 14 0 34-38 60z"/>', diamond: '<path d="M50 6 84 50 50 94 16 50z"/>', oval: '<ellipse cx="50" cy="50" rx="31" ry="43"/>', hexa: '<path d="M28 12h44l22 38-22 38H28L6 50z"/>', moon: '<path d="M64 8a43 43 0 1 0 26 60A36 36 0 0 1 64 8z"/>' };
 const SHC = { circle: '#e8317f', square: '#1768d1', triangle: '#ffb800', rect: '#1f9a58', star: '#ffb800', heart: '#e23a3a', diamond: '#8b46d6', oval: '#12a5b5', hexa: '#f07a1a', moon: '#5866d8' };
-function im(c, cls = '') {
+function art(c, cls = '') {
   if (typeof c === 'number') return h('span.num' + cls, {}, String(c));
   if (c.startsWith('s:')) { const n = c.slice(2); return h('span.pic' + cls, { html: `<svg viewBox="0 0 100 100"><g fill="${SHC[n]}" stroke="#fff" stroke-width="5" stroke-linejoin="round">${SHAPES[n]}</g></svg>` }); }
   if (c.startsWith('d:')) { const n = +c.slice(2), col = ['#e8317f', '#1768d1', '#1f9a58', '#f07a1a', '#8b46d6', '#12a5b5', '#e23a3a'][n - 1];
     return h('span.pic' + cls, { html: `<svg viewBox="0 0 100 100"><rect x="10" y="16" width="80" height="76" rx="12" fill="#fff" stroke="#c9d8ee" stroke-width="2"/><path d="M10 40V28a12 12 0 0 1 12-12h56a12 12 0 0 1 12 12v12z" fill="${col}"/><path d="M30 8v16M70 8v16" stroke="#0b2f6b" stroke-width="6" stroke-linecap="round"/><g fill="${col}">${range(7).map(i => `<circle cx="${20 + i * 10}" cy="81" r="${i < n ? 4 : 2}" opacity="${i < n ? 1 : .35}"/>`).join('')}</g><text x="50" y="71" font-size="32" font-weight="700" text-anchor="middle" fill="${col}" font-family="Baloo">${n}</text></svg>` }); }
   if (c.startsWith('m:')) { const n = +c.slice(2), col = `hsl(${n * 30 + 200} 70% 42%)`; return h('span.pic' + cls, { html: `<svg viewBox="0 0 100 100"><rect x="10" y="16" width="80" height="76" rx="12" fill="#fff" stroke="#c9d8ee" stroke-width="2"/><path d="M10 42V28a12 12 0 0 1 12-12h56a12 12 0 0 1 12 12v14z" fill="${col}"/><path d="M30 8v16M70 8v16" stroke="#0b2f6b" stroke-width="6" stroke-linecap="round"/><text x="50" y="82" font-size="42" font-weight="700" text-anchor="middle" fill="${col}" font-family="Baloo">${n}</text></svg>` }); }
-  return h('img.pic' + cls, { src: `img/${keyOf(c)}.webp`, alt: '', draggable: 'false', decoding: 'async' });
+  return h('img.pic' + cls, { src: `art/${keyOf(c)}.webp`, alt: '', draggable: 'false', decoding: 'async' });
 }
+
+/* vraie photo quand elle existe (PHOTO : 0 = photo pleine, 1 = photo détourée), sinon dessin */
+function im(c, cls = '') { const k = typeof c === 'string' ? keyOf(c) : ''; return k in PHOTO ? h('img.pic' + (PHOTO[k] ? '.cut' : '.ph') + cls, { src: `photo/${k}.webp`, alt: '', draggable: 'false', decoding: 'async' }) : art(c, cls); }
 
 /* voix */
 let voices = []; const loadV = () => { try { voices = speechSynthesis.getVoices(); } catch (e) {} };

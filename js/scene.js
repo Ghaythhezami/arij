@@ -25,8 +25,8 @@ const mascot = () => h('span.mascot', { html: `<svg viewBox="0 0 120 130" aria-h
 function intro(end) {
   const ar = S.ui === 'ar', pop = [['🦁', 14, 9], ['🐘', 78, 8], ['🦒', 30, 15], ['🐇', 64, 16], ['🍓', 6, 29], ['🥕', 88, 28], ['🎨', 20, 31], ['📖', 73, 32]];
   const e = h('div.intro', { role: 'dialog', 'aria-label': tr('Bienvenue', 'أَهْلًا وَسَهْلًا') }, h('div', { html: village('i') }), h('div.dawn'),
-    h('div.bigdoor', {}, h('div.glow'), h('div.leaf.l'), h('div.leaf.r'), h('span.teacher', {}, im('👩‍🏫'))),
-    pop.map(([i, x, y], k) => h('span.pal', { css: { left: x + '%', bottom: y + '%', '--k': k } }, im(i))),
+    h('div.bigdoor', {}, h('div.glow'), h('div.leaf.l'), h('div.leaf.r'), h('span.teacher', {}, art('👩‍🏫'))),
+    pop.map(([i, x, y], k) => h('span.pal', { css: { left: x + '%', bottom: y + '%', '--k': k } }, art(i))),
     (ar ? [...'أبتثجحخدذر'] : [...'abcdefghij']).map((c, k) => h('span.flyl', { css: { '--k': k, '--a': (k * 36 - 162) + 'deg', '--c': ['#e8317f', '#ffc21f', '#1f9a58', '#8b46d6', '#f07a1a'][k % 5] } }, c)),
     h('div.hello', {}, tr('Bienvenue !', 'أَهْلًا وَسَهْلًا!')),
     h('div.brand', {}, h('h1', {}, (ar ? ['مَنَصَّةُ', 'الأُسْتَاذَةِ', 'أَرِيج'] : ['Madame', 'Arij']).flatMap((w, i) => [h('span', { css: { '--k': i } }, w), ' '])), h('p', {}, tr("La plateforme d'apprentissage", 'نَتَعَلَّمُ وَنَلْعَبُ مَعًا'))),
@@ -39,13 +39,13 @@ function intro(end) {
 }
 /* grande finale après chaque activité : أحسنتم يا أبطال */
 function celebrate(o) {
-  $('.win')?.remove(); const ar = S.ui === 'ar', words = ar ? ['أَحْسَنْتُمْ', 'يَا', 'أَبْطَال!'] : ['Bravo', 'les', 'champions !'], cv = h('canvas', { 'aria-hidden': 'true' });
-  snd.fanfare(); later(() => say(ar ? 'أحسنتم يا أبطال' : 'Bravo les champions !', S.ui, 1), 1000);
+  $('.win')?.remove(); const ar = S.ui === 'ar', words = o.words || (ar ? ['أَحْسَنْتُمْ', 'يَا', 'أَبْطَال!'] : ['Bravo', 'les', 'champions !']), cv = h('canvas', { 'aria-hidden': 'true' });
+  snd.fanfare(); later(() => say(o.voice || (ar ? 'أحسنتم يا أبطال' : 'Bravo les champions !'), S.ui, 1), 1000);
   const next = h('button.pill.main.xl', { tap: () => { snd.tap(); go(o.next); } }, o.nextLabel || tr('Suivant', 'التَّالِي'), icon(ar ? 'left' : 'right'));
   const e = h('div.win.bravo', { role: 'dialog', 'aria-modal': 'true', 'aria-label': words.join(' ') }, h('div.rays'), cv, h('div.floaters', { 'aria-hidden': 'true' }, ['#e8317f', '#ffc21f', '#1f9a58', '#8b46d6', '#f07a1a', '#fff'].map((c, i) => h('i', { css: { '--c': c, '--k': i, left: 5 + i * 17 + '%' } }))),
-    h('div.wincol', {}, h('div.wstars', { 'aria-hidden': 'true' }, range(3).map(i => h('span', { css: { '--k': i } }, im('⭐')))), h('div.cup', {}, im('🏆')), h('h2', {}, words.flatMap((w, i) => [h('span', { css: { '--k': i } }, w), ' '])), h('p.got', {}, icon('star'), tr('Tu as gagné une étoile', 'رَبِحْتَ نَجْمَةً')),
+    h('div.wincol', {}, h('div.wstars', { 'aria-hidden': 'true' }, range(3).map(i => h('span', { css: { '--k': i } }, art('⭐')))), h('div.cup', {}, art('🏆')), h('h2', {}, words.flatMap((w, i) => [h('span', { css: { '--k': i } }, w), ' '])), h('p.got', {}, icon('star'), tr('Tu as gagné une étoile', 'رَبِحْتَ نَجْمَةً')),
       h('div.row', {}, h('button.pill.xl', { tap: () => { snd.tap(); render(); } }, icon('again'), tr('Rejouer', 'أُعِيدُ')), next)),
-    h('div.team', { 'aria-hidden': 'true' }, ['🦁', '👧', '🐘', '👦', '🐇', '🦒'].map((x, i) => h('span', { css: { '--k': i } }, im(x)))));
+    h('div.team', { 'aria-hidden': 'true' }, ['🦁', '👧', '🐘', '👦', '🐇', '🦒'].map((x, i) => h('span', { css: { '--k': i } }, art(x)))));
   document.body.append(e); onLeave(() => e.remove()); later(() => next.focus({ preventScroll: true }), 700);
   if (calm) return; const c = cv.getContext('2d'); let W, H; const size = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; }; size(); addEventListener('resize', size); onLeave(() => removeEventListener('resize', size));
   const col = ['#e8317f', '#ffc21f', '#2fae68', '#8b46d6', '#ff8a3d', '#ffffff', '#4bb4ff'], bits = [], burst = (x, y, n, a0) => { for (let i = 0; i < n; i++) { const a = a0 + (Math.random() - .5) * 1.5, v = (.5 + Math.random()) * H * .00125; bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 6, w: 7 + Math.random() * 9, c: pick(col), k: Math.random() * .012 + .004 }); } };
@@ -59,4 +59,4 @@ const LAND = {
   sea: '<rect width="800" height="420" fill="#1b86c4"/><path d="M0 0h800v70c-80 30-140-20-220 0s-150 30-230 6S180 50 110 74 30 90 0 78z" fill="#6fd0ee"/><g fill="#fff" opacity=".5"><circle cx="120" cy="190" r="9"/><circle cx="140" cy="150" r="6"/><circle cx="660" cy="220" r="10"/><circle cx="684" cy="176" r="6"/></g><path d="M0 350c160-36 330 10 480-8s220-22 320 0v78H0z" fill="#f2d592"/><path d="M60 360c-16-50 20-70 4-120M88 362c10-40-12-60 6-100M720 356c14-50-18-70 2-120" stroke="#1f9a58" stroke-width="13" stroke-linecap="round" fill="none"/>',
   home: '<rect width="800" height="420" fill="#ffd9a0"/><rect y="320" width="800" height="100" fill="#c98548"/><path d="M0 320h800" stroke="#a9682f" stroke-width="8"/><rect x="90" y="60" width="170" height="150" rx="10" fill="#fff"/><rect x="104" y="74" width="142" height="122" rx="5" fill="#8fd6f7"/><path d="M175 74v122M104 135h142" stroke="#fff" stroke-width="9"/><rect x="560" y="80" width="150" height="100" rx="8" fill="#d6276f"/><rect x="573" y="93" width="124" height="74" rx="4" fill="#fff0c2"/><path d="M585 160l34-44 26 30 16-18 26 32z" fill="#2fae68"/>'
 };
-const sceneEl = (bg, list) => { const a = list.split(' '), up = a.filter(x => x[0] === '^').map(x => x.slice(1)), dn = a.filter(x => x[0] !== '^'); return h('div.scene', {}, h('div.land', { html: `<svg viewBox="0 0 800 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${LAND[bg]}</svg>` }), h('div.up', {}, up.map((x, i) => h('span', { css: { '--k': i } }, im(x)))), h('div.dn', {}, dn.map((x, i) => h('button' + (i ? '' : '.b1'), { css: { '--k': i }, 'aria-label': tr('Personnage', 'شَخْصِيَّة'), tap: ev => { const t = ev.currentTarget; t.classList.remove('jump'); void t.offsetWidth; t.classList.add('jump'); snd.pop(); } }, im(x))))); };
+const sceneEl = (bg, list) => { const a = list.split(' '), up = a.filter(x => x[0] === '^').map(x => x.slice(1)), dn = a.filter(x => x[0] !== '^'); return h('div.scene', {}, h('div.land', { html: `<svg viewBox="0 0 800 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${LAND[bg]}</svg>` }), h('div.up', {}, up.map((x, i) => h('span', { css: { '--k': i } }, art(x)))), h('div.dn', {}, dn.map((x, i) => h('button' + (i ? '' : '.b1'), { css: { '--k': i }, 'aria-label': tr('Personnage', 'شَخْصِيَّة'), tap: ev => { const t = ev.currentTarget; t.classList.remove('jump'); void t.offsetWidth; t.classList.add('jump'); snd.pop(); } }, art(x))))); };

@@ -213,6 +213,7 @@ const HUBS = [
  { id: 'moi', c: 'blue', im: '👧', fr: 'Ma vie', ar: 'حَيَاتِي', t: ['family', 'body', 'feel', 'clothes', 'house', 'school', 'clean', 'verbs', 'polite'] },
  { id: 'monde', c: 'leaf', im: '🌍', fr: 'Le monde', ar: 'العَالَمُ مِنْ حَوْلِي', t: ['nature', 'plants', 'space', 'move', 'places', 'jobs', 'sport', 'music', 'toys', 'tools', 'days', 'months', 'opp'] }
 ];
+const theme = id => THEMES.find(t => t.id === id);
 HUBS.forEach(h => h.t.forEach(id => { THEMES.find(t => t.id === id).hub = h.id; }));
 /* histoires : pages = [décor, images (^ = dans le ciel), français, arabe] ; q = [question fr, question ar, bonne image, autres] */
 const STORIES = [

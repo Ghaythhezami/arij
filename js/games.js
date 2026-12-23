@@ -25,7 +25,7 @@ function ballons(st, o, done) {
 }
 /* panier : glisser pour attraper */
 function panier(st, o, done) {
-  let n = 0, x = .5, t = 0; const need = 6, top = h('div'), f = h('div.sky.meadow'), bk = h('div.basket', {}, im('🧺')); f.append(bk); st.replaceChildren(top, f); const bar = () => top.replaceChildren(dots(need, n)); bar(); const it = [];
+  let n = 0, x = .5, t = 0; const need = 6, top = h('div'), f = h('div.sky.meadow'), bk = h('div.basket', {}, art('🧺')); f.append(bk); st.replaceChildren(top, f); const bar = () => top.replaceChildren(dots(need, n)); bar(); const it = [];
   const mv = e => { const r = f.getBoundingClientRect(); x = Math.max(.08, Math.min(.92, (e.clientX - r.left) / r.width)); }; f.addEventListener('pointerdown', mv); f.addEventListener('pointermove', mv); const key = e => { if (e.key === 'ArrowLeft') x = Math.max(.08, x - .08); if (e.key === 'ArrowRight') x = Math.min(.92, x + .08); }; addEventListener('keydown', key); onLeave(() => removeEventListener('keydown', key));
   const stop = loop(dt => { const W = f.clientWidth, H = f.clientHeight; bk.style.transform = `translateX(${x * W - 48}px)`; t -= dt; if (t < 0) { t = 1050; const ok = Math.random() < .5; const e = h('div.fall', {}, ok ? o.good() : o.bad()); f.append(e); it.push({ e, ok, x: 34 + rnd(Math.max(10, W - 68)), y: -50 }); }
     for (const i of [...it]) { i.y += dt * H * .00026; i.e.style.transform = `translate(${i.x - 29}px,${i.y}px)`; const hit = i.y > H - 118 && i.y < H - 60 && Math.abs(i.x - x * W) < 54; if (hit || i.y > H) { i.e.remove(); it.splice(it.indexOf(i), 1); if (hit) { if (i.ok) { n++; bar(); snd.pop(); bk.classList.remove('yes'); void bk.offsetWidth; bk.classList.add('yes'); if (n >= need) { stop(); done(); return; } } else bad(bk); } } } });
